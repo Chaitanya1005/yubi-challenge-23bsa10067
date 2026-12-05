@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+out/
+data/sample_bonds.csv
+data/sample_prices.csv
+data/sample_curve.csv
+.pytest_cache/
+.hypothesis/
+.DS_Store
+.coverage
+.claude/
