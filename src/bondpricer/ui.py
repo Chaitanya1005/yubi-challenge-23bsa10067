@@ -33,6 +33,10 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR = os.path.join(REPO_ROOT, "data")
 
 st.set_page_config(page_title="Bond Pricing Engine", layout="wide")
+# Streamlit reserves extra top margin for its own toolbar by default; we've
+# hidden that toolbar (.streamlit/config.toml: client.toolbarMode="minimal"),
+# so claw back the now-unused space.
+st.markdown("<style>.block-container{padding-top:1.5rem;}</style>", unsafe_allow_html=True)
 st.title("High-Precision Bond Pricing Engine")
 
 DAY_COUNT_OPTIONS = [c.value for c in DayCount]
@@ -147,61 +151,62 @@ with tab_portfolio:
 # ------------------------------------------------------------- Price a Bond
 with tab_price:
     st.caption("Enter any term sheet by hand -- nothing here reads from a file.")
-    with st.form("price_bond_form"):
-        c1, c2, c3 = st.columns(3)
-        face_value = c1.number_input("Face value", min_value=0.01, value=100.0)
-        coupon_pct = c2.number_input("Coupon rate (%)", min_value=0.0, value=5.0, step=0.125)
-        frequency = c3.selectbox("Frequency (payments/yr)", [1, 2, 4, 12], index=1)
+    # Deliberately NOT wrapped in st.form: pricing is sub-millisecond, so
+    # every widget recomputes and redisplays immediately -- including the
+    # Yield/Market-clean-price mode switch, which needs an immediate rerun
+    # to swap the input field (st.form only reruns on submit, which would
+    # make that switch feel broken).
+    c1, c2, c3 = st.columns(3)
+    face_value = c1.number_input("Face value", min_value=0.01, value=100.0)
+    coupon_pct = c2.number_input("Coupon rate (%)", min_value=0.0, value=5.0, step=0.125)
+    frequency = c3.selectbox("Frequency (payments/yr)", [1, 2, 4, 12], index=1)
 
-        c4, c5, c6 = st.columns(3)
-        issue_date = c4.date_input("Issue date", value=date(2024, 1, 1))
-        maturity_date = c5.date_input("Maturity date", value=date(2034, 1, 1))
-        day_count = DayCount(c6.selectbox("Day-count convention", DAY_COUNT_OPTIONS, index=0))
+    c4, c5, c6 = st.columns(3)
+    issue_date = c4.date_input("Issue date", value=date(2024, 1, 1))
+    maturity_date = c5.date_input("Maturity date", value=date(2034, 1, 1))
+    day_count = DayCount(c6.selectbox("Day-count convention", DAY_COUNT_OPTIONS, index=0))
 
-        c7, c8 = st.columns(2)
-        settlement_date = c7.date_input("Settlement date", value=date(2026, 6, 1))
-        mode = c8.radio("I know the...", ["Yield", "Market clean price"], horizontal=True)
+    c7, c8 = st.columns(2)
+    settlement_date = c7.date_input("Settlement date", value=date(2026, 6, 1))
+    mode = c8.radio("I know the...", ["Yield", "Market clean price"], horizontal=True)
 
+    if mode == "Yield":
+        input_value = st.number_input("Yield (%)", value=5.0, step=0.125)
+    else:
+        input_value = st.number_input("Market clean price", value=100.0)
+
+    try:
+        bond = Bond(
+            bond_id="CUSTOM",
+            face_value=face_value,
+            coupon_rate=coupon_pct / 100.0,
+            frequency=frequency,
+            issue_date=issue_date,
+            maturity_date=maturity_date,
+            day_count=day_count,
+        )
         if mode == "Yield":
-            input_value = st.number_input("Yield (%)", value=5.0, step=0.125)
+            ytm = input_value / 100.0
+            result = price_from_yield(bond, settlement_date, ytm)
         else:
-            input_value = st.number_input("Market clean price", value=100.0)
+            ytm = solve_ytm(bond, settlement_date, input_value)
+            result = price_from_yield(bond, settlement_date, ytm)
 
-        submitted = st.form_submit_button("Price it")
+        risk = compute_risk_metrics(bond, settlement_date, ytm)
 
-    if submitted:
-        try:
-            bond = Bond(
-                bond_id="CUSTOM",
-                face_value=face_value,
-                coupon_rate=coupon_pct / 100.0,
-                frequency=frequency,
-                issue_date=issue_date,
-                maturity_date=maturity_date,
-                day_count=day_count,
-            )
-            if mode == "Yield":
-                ytm = input_value / 100.0
-                result = price_from_yield(bond, settlement_date, ytm)
-            else:
-                ytm = solve_ytm(bond, settlement_date, input_value)
-                result = price_from_yield(bond, settlement_date, ytm)
+        st.divider()
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Clean price", f"{result.clean_price:,.4f}")
+        c2.metric("Dirty price", f"{result.dirty_price:,.4f}")
+        c3.metric("Accrued interest", f"{result.accrued_interest:,.4f}")
 
-            risk = compute_risk_metrics(bond, settlement_date, ytm)
-
-            st.success("Priced.")
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Clean price", f"{result.clean_price:,.4f}")
-            c2.metric("Dirty price", f"{result.dirty_price:,.4f}")
-            c3.metric("Accrued interest", f"{result.accrued_interest:,.4f}")
-
-            c4, c5, c6, c7 = st.columns(4)
-            c4.metric("YTM", f"{ytm:.4%}")
-            c5.metric("Modified Duration", f"{risk.modified_duration:.4f}")
-            c6.metric("Convexity", f"{risk.convexity:.4f}")
-            c7.metric("DV01", f"{risk.dv01:.6f}")
-        except (ValueError, YtmConvergenceError) as exc:
-            st.error(f"Could not price this bond: {exc}")
+        c4, c5, c6, c7 = st.columns(4)
+        c4.metric("YTM", f"{ytm:.4%}")
+        c5.metric("Modified Duration", f"{risk.modified_duration:.4f}")
+        c6.metric("Convexity", f"{risk.convexity:.4f}")
+        c7.metric("DV01", f"{risk.dv01:.6f}")
+    except (ValueError, YtmConvergenceError) as exc:
+        st.error(f"Could not price this bond: {exc}")
 
 # --------------------------------------------------------- Yield Shock tab
 with tab_shock:
