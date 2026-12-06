@@ -1,8 +1,8 @@
 **Submission Header:** Problem 1 – High-Precision Bond Pricing Engine
-**Candidate Name:** [Full Name]
-**Institution & Roll Identifier:** [College Name | Roll Number]
-**GitHub Repository Link:** [URL]
-**Target Commit Hash:** [Exact 7-to-40 character SHA]
+**Candidate Name:** Chaitanya Thakkar
+**Institution & Roll Identifier:** VIT Bhopal University | 23BSA10067
+**GitHub Repository Link:** https://github.com/Chaitanya1005/yubi-challenge-23bsa10067/
+**Target Commit Hash:** 422b7e73552ed4fc2a1e4e9daabc401b7f4626f1
 
 ## 1. Problem Definition
 
