@@ -31,7 +31,7 @@ Streamlit dashboard — see below).
 
 ### `make ui` — the interactive dashboard
 
-Five tabs, each driving a different part of the engine live:
+Four tabs, each driving a different part of the engine live:
 
 1. **Portfolio** — the sample portfolio priced and charted, or upload your
    own bonds/prices CSVs
@@ -43,8 +43,6 @@ Five tabs, each driving a different part of the engine live:
 4. **Curve Pricing** — an editable market zero curve, pricing a chosen bond
    off it (the engine's second, market-data-driven pricing mode) side by
    side with flat-yield pricing
-5. **Engineering Proof** — a button that runs the actual `pytest` suite, in
-   process, right now — not a static screenshot of a prior run
 
 ## Problem interpretation
 

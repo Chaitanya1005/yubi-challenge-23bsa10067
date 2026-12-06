@@ -25,14 +25,13 @@ an upstream concern, flagged explicitly for the defense.
 
 ## 3. User Interface Design
 
-A five-tab Streamlit dashboard (`make ui`), each tab driving the engine
+A four-tab Streamlit dashboard (`make ui`), each tab driving the engine
 live, not a screenshot: **Portfolio** (table + price-yield chart, or upload
 your own CSVs); **Price a Bond** (a hand-entered term sheet, priced
 instantly); **Yield Shock Scenario** (a slider applies a parallel rate
 shock and shows per-bond and aggregate P&L — duration/DV01 made tangible);
 **Curve Pricing** (edit a market zero curve, compare against flat-yield
-pricing); **Engineering Proof** (a button that runs the real `pytest` suite
-in-process on demand).
+pricing).
 
 ## 4. System Architecture & Technical Approach
 

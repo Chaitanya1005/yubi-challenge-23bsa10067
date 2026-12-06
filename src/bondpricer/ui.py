@@ -1,20 +1,17 @@
 """Interactive Streamlit dashboard for the bond pricing engine.
 
-Five tabs, each exercising a different part of the engine live (nothing
+Four tabs, each exercising a different part of the engine live (nothing
 here is a canned screenshot):
-  1. Portfolio       - the bundled sample portfolio, priced and charted
-  2. Price a Bond    - a free-form term sheet entered by hand, priced on the fly
-  3. Yield Shock     - a parallel rate-shock scenario applied to the whole book
-  4. Curve Pricing   - the market-curve (ZeroCurve) pricing mode, editable live
-  5. Engineering Proof - runs the actual pytest suite on demand, in-process
+  1. Portfolio     - the bundled sample portfolio, priced and charted
+  2. Price a Bond  - a free-form term sheet entered by hand, priced on the fly
+  3. Yield Shock   - a parallel rate-shock scenario applied to the whole book
+  4. Curve Pricing - the market-curve (ZeroCurve) pricing mode, editable live
 """
 
 from __future__ import annotations
 
 import io as iomodule
 import os
-import subprocess
-import sys
 from datetime import date
 
 import altair as alt
@@ -65,8 +62,8 @@ def _price_row(bond: Bond, settlement: date, market_price: float) -> dict | None
     )
 
 
-tab_portfolio, tab_price, tab_shock, tab_curve, tab_proof = st.tabs(
-    ["Portfolio", "Price a Bond", "Yield Shock Scenario", "Curve Pricing", "Engineering Proof"]
+tab_portfolio, tab_price, tab_shock, tab_curve = st.tabs(
+    ["Portfolio", "Price a Bond", "Yield Shock Scenario", "Curve Pricing"]
 )
 
 # ---------------------------------------------------------------- Portfolio
@@ -296,17 +293,3 @@ with tab_curve:
             st.error(f"Invalid curve: {exc}")
     else:
         st.error("Sample data not found. Run `make data` first.")
-
-# ------------------------------------------------------- Engineering Proof
-with tab_proof:
-    st.caption("Runs the actual test suite right now, in this process -- not a screenshot of a prior run.")
-    if st.button("Run test suite now"):
-        with st.spinner("Running pytest..."):
-            result = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", "--tb=short", "--color=no"],
-                cwd=REPO_ROOT, capture_output=True, text=True, timeout=120,
-            )
-        ok = result.returncode == 0
-        (st.success if ok else st.error)(result.stdout.strip().splitlines()[-1] if result.stdout.strip() else "no output")
-        with st.expander("Full test output", expanded=not ok):
-            st.code(result.stdout + result.stderr)
