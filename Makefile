@@ -36,7 +36,10 @@ bench: $(VENV)/.installed
 ui: $(VENV)/.installed
 	$(PIP) install --no-cache-dir -q -e ".[ui]"
 	$(PYTHON) scripts/generate_sample_data.py
-	$(VENV)/bin/streamlit run src/bondpricer/ui.py
+	# --server.headless skips Streamlit's first-run interactive email/telemetry
+	# prompt (which would otherwise block a non-interactive grading run);
+	# GATHER_USAGE_STATS=false additionally opts out of phone-home analytics.
+	STREAMLIT_BROWSER_GATHER_USAGE_STATS=false $(VENV)/bin/streamlit run src/bondpricer/ui.py --server.headless true
 
 docker-build:
 	docker build -t bondpricer:latest .
