@@ -22,7 +22,7 @@ from bondpricer.risk import compute_risk_metrics
 from bondpricer.schedule import Bond, generate_schedule
 from bondpricer.batch import price_batch_yield
 
-DAY_COUNTS = [c for c in DayCount if c is not DayCount.ACT_ACT_ICMA]  # needs extra period context
+DAY_COUNTS = list(DayCount)  # build_cashflow_set always supplies period_start/end, so every convention applies
 FREQUENCIES = [1, 2, 4, 12]
 
 

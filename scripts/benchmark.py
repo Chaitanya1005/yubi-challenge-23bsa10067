@@ -28,8 +28,6 @@ SETTLEMENT = date(2026, 12, 1)
 def random_bond(rng: random.Random, idx: int) -> Bond:
     frequency = rng.choice([1, 2, 4, 12])
     day_count = rng.choice(list(DayCount))
-    if day_count is DayCount.ACT_ACT_ICMA:
-        day_count = DayCount.ACT_ACT_ISDA  # needs extra period context, skip for synthetic batch
     issue = SETTLEMENT - timedelta(days=rng.randint(30, 3650))
     maturity = issue + timedelta(days=rng.randint(366, 365 * 30))
     if maturity <= SETTLEMENT:

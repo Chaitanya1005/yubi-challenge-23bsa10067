@@ -26,8 +26,25 @@ make docker-run
 ```
 
 Other targets: `make test` (tests only), `make data` (regenerate sample
-data), `make bench` (performance benchmark), `make ui` (Streamlit
-dashboard).
+data), `make bench` (performance benchmark), `make ui` (interactive
+Streamlit dashboard — see below).
+
+### `make ui` — the interactive dashboard
+
+Five tabs, each driving a different part of the engine live:
+
+1. **Portfolio** — the sample portfolio priced and charted, or upload your
+   own bonds/prices CSVs
+2. **Price a Bond** — a free-form term sheet entered by hand, priced
+   instantly (no file required)
+3. **Yield Shock Scenario** — a slider applies a parallel rate shock
+   (-300bp to +300bp) to the whole book and shows the resulting P&L per
+   bond and in aggregate — this is what duration/DV01 are *for*
+4. **Curve Pricing** — an editable market zero curve, pricing a chosen bond
+   off it (the engine's second, market-data-driven pricing mode) side by
+   side with flat-yield pricing
+5. **Engineering Proof** — a button that runs the actual `pytest` suite, in
+   process, right now — not a static screenshot of a prior run
 
 ## Problem interpretation
 

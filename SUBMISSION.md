@@ -11,7 +11,7 @@ coupon, frequency, issue/maturity dates, day-count convention) and either a
 flat yield or a market zero curve, handling irregular stub periods, multiple
 day-count conventions, accrued interest, and reporting the price's
 sensitivity to yield ("price elasticity of demand" — interpreted as
-duration/convexity/DV01/elasticity, the standard desk measures of this).
+duration/convexity/DV01/elasticity, the standard desk risk measures).
 
 ## 2. Solution Approach with Usecase
 
@@ -19,16 +19,20 @@ A trader loads a term sheet and a market clean price. The engine (a)
 generates the coupon schedule by rolling backward from maturity so any stub
 lands at the front, (b) solves for the yield that reproduces the market
 price (Newton-Raphson + bisection fallback), (c) reports clean/dirty price,
-accrued interest, and risk metrics. Trade-off: schedule generation assumes a
-standard back-stub convention (no custom business-day/holiday calendars) —
-acceptable for a pricing *engine* where calendars are typically an upstream
-concern, but called out explicitly for the defense.
+accrued interest, and risk metrics. Trade-off: no custom business-day/
+holiday calendars — acceptable for a pricing *engine* where calendars are
+an upstream concern, flagged explicitly for the defense.
 
 ## 3. User Interface Design
 
-A minimal Streamlit dashboard (`make ui`) tables the priced portfolio and
-plots one bond's actual price-yield curve against its duration+convexity
-Taylor approximation — a live visual of the risk-metrics invariant.
+A five-tab Streamlit dashboard (`make ui`), each tab driving the engine
+live, not a screenshot: **Portfolio** (table + price-yield chart, or upload
+your own CSVs); **Price a Bond** (a hand-entered term sheet, priced
+instantly); **Yield Shock Scenario** (a slider applies a parallel rate
+shock and shows per-bond and aggregate P&L — duration/DV01 made tangible);
+**Curve Pricing** (edit a market zero curve, compare against flat-yield
+pricing); **Engineering Proof** (a button that runs the real `pytest` suite
+in-process on demand).
 
 ## 4. System Architecture & Technical Approach
 
@@ -36,8 +40,8 @@ Pure-Python dataclasses model the term sheet (`schedule.py`); day-count math
 (`conventions.py`) is isolated so new conventions are one function. Pricing
 (`pricing.py`) separates the *discounting* exponent (actual-day ratio,
 convention-agnostic, Street-standard) from *accrual* (the bond's own quoted
-convention) — this is the standard ISMA/ICMA split and keeps each concern
-independently testable. Risk (`risk.py`) computes Macaulay duration in
+convention) — the standard ISMA/ICMA split, kept independently testable.
+Risk (`risk.py`) computes Macaulay duration in
 closed form from the discounted cash flows, then independently re-derives
 modified duration via central finite differences — two different code paths
 that must agree, used as a correctness cross-check, not just a result.
@@ -59,14 +63,12 @@ mutable state exists to race on.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 
-Environment: Python 3.12, numpy 2.5.5, Apple Silicon, single core, no
-JIT. Scalar single-bond pricing: p50 = 79µs, p95 = 382µs, p99 = 484µs (5,000
-calls, mixed random bonds). Vectorized batch throughput held essentially
-flat across scale — 1,000 bonds: 9,039/s; 10,000 (10x): 8,770/s; 100,000
-(100x): 8,784/s — confirming the numpy discounting math is not the
-bottleneck at scale (see §7). All 58 tests (unit + unbounded Hypothesis
-property tests) pass; `make run` completes in ~38s cold / ~2s warm, against
-a 180s budget.
+Environment: Python 3.12, numpy 2.5.5, Apple Silicon, single core. Scalar
+single-bond pricing: p50 = 79µs, p95 = 382µs, p99 = 484µs (5,000 random
+bonds). Batch throughput held flat across scale — 1,000 bonds: 9,039/s;
+10,000 (10x): 8,770/s; 100,000 (100x): 8,784/s — confirming numpy
+discounting isn't the bottleneck at scale (see §7). All 58 tests pass;
+`make run` completes in ~38s cold / ~2s warm, against a 180s budget.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 
@@ -78,14 +80,14 @@ improve with batch size because **per-bond schedule generation is pure
 Python** (date arithmetic, not vectorizable across heterogeneous
 issue/maturity dates) and dominates wall time; the numpy discounting matrix
 itself is sub-millisecond even at 100k bonds. Remediation: cache schedules
-keyed by (issue, maturity, frequency, day_count) since schedules are static
-across repricing runs — only yields change intraday — which would make the
-numpy-vectorized path the true bottleneck and unlock another ~5-10x.
+keyed by (issue, maturity, frequency, day_count), since schedules are
+static across repricing runs — only yields move intraday — unlocking
+another ~5-10x by making the numpy path the true bottleneck.
 
 ## 8. AI Assistance Audit Log (Mandatory)
 
-**Tools used:** Claude (Sonnet 5), via Claude Code, for design discussion,
-implementation, and test authorship.
+**Tools used:** Claude (Sonnet 5), via Claude Code, for design,
+implementation, and tests.
 
 **Flawed output caught and fixed:** The AI's first cut of
 `dirty_price_from_yield` computed `cashflows · discount_factors` via a plain
